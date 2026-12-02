@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: candidate-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/candidates}
+    username: ${DB_USERNAME:candidates}
+    password: ${DB_PASSWORD:candidates}
+  jpa:
+    # Never keep the persistence context open during view rendering: it hides
+    # lazy-loading queries outside the service layer.
+    open-in-view: false
+    hibernate:
+      # The schema is owned by Flyway; Hibernate only checks it matches the entities.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        # Loads the skills of a whole result page in one query instead of one per candidate (N+1).
+        default_batch_fetch_size: 100
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+
+app:
+  security:
+    # Development defaults only. Override with environment variables in any shared environment.
+    recruiter:
+      username: ${APP_RECRUITER_USERNAME:recruiter}
+      password: ${APP_RECRUITER_PASSWORD:recruiter-pass}
+    viewer:
+      username: ${APP_VIEWER_USERNAME:viewer}
+      password: ${APP_VIEWER_PASSWORD:viewer-pass}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    # Adds the request's correlation id to every log line.
+    level: "%5p [%X{correlationId:-}]"
+
+---
+# Structured JSON logs for log aggregation (ELK, Loki, CloudWatch...).
+spring:
+  config:
+    activate:
+      on-profile: prod
+logging:
+  structured:
+    format:
+      console: ecs
